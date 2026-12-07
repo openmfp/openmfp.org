@@ -12,16 +12,14 @@ on:
       - opened
       - reopened
       - synchronize
-      - closed
   workflow_dispatch:
 
 permissions:
   contents: write # to write the built page to the branch
-  pull-requests: write # to leave a comment with the preview URL
 
 concurrency:
-  # set separate concurrency groups for each version branch and PR
-  group: ${{ github.event_name == 'pull_request' && format('pages-preview-{0}', github.event.pull_request.number) || format('pages-{0}', github.ref_name) }}
+  # set separate concurrency groups for each branch and PR
+  group: pages-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -54,13 +52,6 @@ jobs:
       - run: npm run build
         env:
           DOCS_VERSION: ${{ steps.set-version.outputs.version }}
-          PAGES_BASE: ${{ github.event_name == 'pull_request' && format('pr-preview/pr-{0}', github.event.pull_request.number) || '' }}
-
-      # deploy the PR to a preview URL
-      - uses: rossjrw/pr-preview-action@ffa7509e91a3ec8dfc2e5536c4d5c1acdf7a6de9 # v1
-        if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork }}
-        with:
-          source-dir: .vitepress/dist
 
       # deploy the build to GitHub Pages
       - uses: JamesIves/github-pages-deploy-action@d92aa235d04922e8f08b40ce78cc5442fcfbfa2f # v4
@@ -69,5 +60,4 @@ jobs:
           folder: .vitepress/dist
           branch: gh-pages
           target-folder: ${{ steps.set-version.outputs.version }}
-          clean-exclude: pr-preview
           force: false
