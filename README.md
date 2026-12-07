@@ -15,7 +15,9 @@ npm run dev
 
 ## Releasing
 
-The release is performed automatically through a GitHub Actions Workflow. The resulting website will be available as github page under the following URL: https://openmfp.github.io/openmfp.org/
+Pushes to `main` build and deploy the website to https://openmfp.org/ through the [Pages workflow](.github/workflows/pages.yaml), using GitHub's official Pages artifact and deployment actions. Pull requests and `release-*` branches run build checks.
+
+Repository setup: select **GitHub Actions** as the publishing source under **Settings → Pages → Build and deployment**. The `github-pages` environment must allow deployments from `main`. Keep the existing custom domain configured in the Pages settings.
 
 ## Requirements
 
