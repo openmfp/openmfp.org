@@ -14,8 +14,7 @@ on:
       - synchronize
   workflow_dispatch:
 
-permissions:
-  contents: write # to write the built page to the branch
+permissions: {}
 
 concurrency:
   # set separate concurrency groups for each branch and PR
@@ -26,26 +25,26 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
         with:
           node-version: 24
           cache: npm
 
-      - id: configure
-        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
-
       # Extract version from branch name for versioned deployments
       - id: set-version
         name: Set documentation version
         run: |
-          if [[ "${{ github.ref }}" == refs/heads/release-* ]]; then
-            echo "version=${GITHUB_REF#refs/heads/}" >> $GITHUB_OUTPUT
+          if [[ "$GITHUB_REF" == refs/heads/release-* ]]; then
+            echo "version=${GITHUB_REF#refs/heads/}" >> "$GITHUB_OUTPUT"
           else
-            echo "version=" >> $GITHUB_OUTPUT
+            echo "version=" >> "$GITHUB_OUTPUT"
           fi
 
       - run: npm ci
@@ -53,11 +52,28 @@ jobs:
         env:
           DOCS_VERSION: ${{ steps.set-version.outputs.version }}
 
-      # deploy the build to GitHub Pages
-      - uses: JamesIves/github-pages-deploy-action@d92aa235d04922e8f08b40ce78cc5442fcfbfa2f # v4
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+        if: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         if: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
         with:
-          folder: .vitepress/dist
-          branch: gh-pages
-          target-folder: ${{ steps.set-version.outputs.version }}
-          force: false
+          path: .vitepress/dist
+          include-hidden-files: true
+
+  deploy:
+    needs: build
+    if: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
