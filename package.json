@@ -10,7 +10,7 @@
   },
   "overrides": {
     "mermaid": {
-      "katex": "0.19.1"
+      "katex": "0.19.2"
     },
     "vite": "6.4.6"
   }
